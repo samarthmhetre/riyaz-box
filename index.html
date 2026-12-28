@@ -121,8 +121,8 @@ Jhoomra:'X Dhin -Dha TiRaKiTa|2 Dhin Dhin DhaGe TiRaKiTa|0 Tin -Ta TiRaKiTa|3 Dh
 Tilwada:'X Dha TiRaKiTa Dhin Dhin|2 Dha Dha Tin Tin|0 Ta TiRaKiTa Dhin Dhin|3 Dha Dha Dhin Dhin',
 Addha:'X Dha -Dhin - Dha|2 Dha -Dhin - Dha|0 Dha -Tin - Ta|3 Ta -Dhin - Dha'};
 // bol -> [dayan stroke, bayan stroke]
-const BOL={dha:['na','ge'],dhin:['tin','ge'],dhi:['tin','ge'],din:['tun','ge'],na:['na'],ta:['na'],tin:['tin'],tu:['tun'],tun:['tun'],di:['tun'],
-ti:['te'],te:['te'],ra:['te'],re:['te'],ge:[,'ge'],ga:[,'ge'],ghe:[,'ge'],ka:[,'ke'],ke:[,'ke'],ki:[,'ke'],kat:[,'ke'],'-':[]};
+const BOL={dha:['na','ge'],dhin:['tin','gd'],dhi:['tin','gd'],din:['tun','gd'],na:['na'],ta:['na'],tin:['tin'],tu:['tun'],tun:['tun'],di:['tun'],
+ti:['te'],te:['te'],ra:['re'],re:['re'],ge:[,'go'],ga:[,'go'],ghe:[,'go'],ka:[,'ke'],ke:[,'ke'],ki:[,'ka'],kat:[,'ke'],'-':[]};
 const CLOSED=/^(TiRaKiTa|KiTa|TiTa|KaTa)$/;
 function parse(src){
   const beats=[],vibs=[];let tali=2;
@@ -135,7 +135,7 @@ function parse(src){
     for(const word of w){
       const syl=word.match(/-|[A-Z]?[a-z]+/g)||[];
       if(syl.join('')!==word)throw word;
-      beats.push({word,hits:syl.map((s,i)=>{const b=BOL[s.toLowerCase()];if(!b)throw s;return CLOSED.test(word)&&i===syl.length-1?['te']:b})});
+      beats.push({word,hits:syl.map((s,i)=>{const b=BOL[s.toLowerCase()];if(!b)throw s;return CLOSED.test(word)&&i===syl.length-1?['tak']:b})});
     }
   }
   if(!beats.length)throw '';
@@ -146,42 +146,31 @@ const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const DEF={bpm:80,taal:'Teentaal',custom:'X Dha Dhin Na Ge|0 Tin Na Ke Na',sa:49,cents:0,ramp:0,tablaOn:true,tanOn:true,surOn:false,tablaV:80,tanV:55,surV:30,first:7,tanS:50};
 let S={...DEF},presets=[],T,playing=false,ctx,out,bus={},buf,live=new Set(),beat=0,nextBeat=0,pluck=0,nextPluck=0,timer,queue=[],sur=null,played=0,last=0;
 const store=()=>{try{localStorage.setItem('riyaz',JSON.stringify({S,presets}))}catch{}};
-// ---------- Sound, all synthesised here
-const TAB=277.18,TAN=164.81;
-function make(sec,rate,f){const b=ctx.createBuffer(1,sec*rate|0,rate),d=b.getChannelData(0);f(d,rate);let m=0;for(const v of d)m=Math.max(m,Math.abs(v));for(let i=0;i<d.length;i++)d[i]*=.9/m*Math.min(1,(d.length-i)/(rate*.03));return b}
-function modes(d,r,f0,list){for(const [ratio,amp,dec] of list){const w=2*Math.PI*f0*ratio/r;for(let i=0;i<d.length;i++)d[i]+=amp*Math.sin(w*i)*Math.exp(-i/r/dec)}}
-function noise(d,r,amp,dec,lp){let y=0;const n=Math.min(d.length,r*dec*8);for(let i=0;i<n;i++){y+=lp*(Math.random()*2-1-y);d[i]+=amp*y*Math.exp(-i/r/dec)}}
-function build(){
-  const R=44100;
-  const string=(f0,sec)=>make(sec,R,(d,r)=>{
-    // Jivari: a bright band of overtones that slides down as the string rings
-    const N=Math.min(38,7500/f0|0);
-    for(let n=1;n<=N;n++){
-      const w=2*Math.PI*f0*n*(1+.00002*n*n)/r,c=2*Math.cos(w);let a=Math.sin(-w+n*n),b=Math.sin(-2*w+n*n),g=0,dg=0;
-      const env=t=>{const mid=4+20*Math.exp(-t/1.1),x=(n-mid)/(3+mid*.28);return(.55/n+.42*Math.exp(-x*x)/Math.sqrt(n))*Math.exp(-t*(.42+.022*n))*Math.min(1,t/.012)};
-      for(let i=0;i<d.length;i++){if(i%256===0){g=env(i/r);dg=(env((i+256)/r)-g)/256}const s=c*a-b;b=a;a=s;d[i]+=s*g;g+=dg}
-    }});
-  buf={
-    na:make(.9,R,(d,r)=>{modes(d,r,TAB,[[1,.22,.12],[2.01,.55,.3],[3.01,.75,.26],[4.02,.3,.16],[5.04,.2,.1],[6.1,.1,.05]]);noise(d,r,1.1,.004,.7)}),
-    tin:make(1.1,R,(d,r)=>{modes(d,r,TAB,[[1,.3,.3],[2.01,.8,.42],[3.01,.28,.24],[4.02,.1,.12]]);noise(d,r,.5,.005,.4)}),
-    tun:make(1.4,R,(d,r)=>{modes(d,r,TAB,[[1,1,.5],[2.01,.3,.3],[3.01,.08,.15]]);noise(d,r,.35,.006,.3)}),
-    te:make(.16,R,(d,r)=>{modes(d,r,TAB,[[1.4,.4,.022],[2.6,.4,.016],[4.3,.25,.01]]);noise(d,r,1.4,.012,.35)}),
-    ge:make(1.3,R,(d,r)=>{let p=0;for(let i=0;i<d.length;i++){const t=i/r,f=78+26*(1-Math.exp(-t/.09))+34*Math.exp(-t/.012);p+=2*Math.PI*f/r;d[i]=(Math.sin(p)+.42*Math.sin(2*p)*Math.exp(-t/.16)+.2*Math.sin(3*p)*Math.exp(-t/.08))*Math.exp(-t/.36)*Math.min(1,t/.002)}noise(d,r,.6,.006,.2)}),
-    ke:make(.18,R,(d,r)=>{modes(d,r,150,[[1,.7,.028],[2.3,.4,.018],[3.9,.2,.01]]);noise(d,r,1.5,.016,.22)}),
-    st:string(TAN,6.5),low:string(TAN/2,8)};
+// ---------- Sound: recorded tabla strokes (CC0) and tanpura strings from a physical string model, in sounds/
+const TAB=279.3; // the recorded dayan's Sa, in Hz
+const STR={34:58.278,38:73.42,42:92.512,46:116.552,50:146.833,54:185.003,58:233.164}; // each string file's pitch
+buf={};let loading;
+function load(){
+  const dec=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100);
+  const get=async(k,file)=>{if(buf[k])return;const res=await fetch('sounds/'+file);if(!res.ok)throw Error(file);const b=await res.arrayBuffer();buf[k]=await new Promise((y,n)=>dec.decodeAudioData(b,y,n))};
+  return loading=Promise.all([...['na','tin','tun','te','re','tak','ge','gd','go','ke','ka'].map(k=>get(k,k+'.wav')),...Object.keys(STR).map(k=>get('t'+k,'t'+k+'.mp3'))]).catch(e=>{loading=null;throw e});
 }
+const ready=()=>loading||load();
 function init(){
   ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
-  out=ctx.createGain();const lim=ctx.createDynamicsCompressor();lim.threshold.value=-8;lim.ratio.value=8;out.connect(lim).connect(ctx.destination);
+  out=ctx.createGain();const lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;out.connect(lim).connect(ctx.destination);
   const rev=ctx.createConvolver(),wet=ctx.createGain(),ir=ctx.createBuffer(2,ctx.sampleRate*1.1|0,ctx.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=0;i<d.length;i++){y+=.35*(Math.random()*2-1-y);d[i]=y*Math.exp(-i/ctx.sampleRate/.2)}}
   rev.buffer=ir;wet.gain.value=.16;rev.connect(wet).connect(out);
   for(const k of['tabla','tan','sur']){bus[k]=ctx.createGain();bus[k].connect(out);bus[k].connect(rev)}
-  build();mix();
+  // Gentle drive adds overtones to the bayan, so small speakers can carry it
+  const sh=ctx.createWaveShaper(),cv=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;cv[i]=(Math.tanh(1.9*x+.25)-Math.tanh(.25))/Math.tanh(1.9)}
+  sh.curve=cv;sh.oversample='2x';bus.bayan=ctx.createGain();const dc=ctx.createBiquadFilter();dc.type='highpass';dc.frequency.value=40;bus.bayan.connect(sh).connect(dc).connect(bus.tabla);
+  mix();
 }
 const saHz=()=>440*2**((S.sa-69+S.cents/100)/12);
-const tablaHz=()=>{let f=saHz();while(f<205)f*=2;while(f>415)f/=2;return f};
-function mix(){if(!ctx)return;for(const [k,m] of[['tabla',.9],['tan',1.1],['sur',.22]])bus[k].gain.setTargetAtTime(S[k+'On']?(S[k+'V']/100)**1.6*m:0,ctx.currentTime,.03)}
+const tablaHz=()=>{let f=saHz();while(f<197)f*=2;while(f>395)f/=2;return f};
+function mix(){if(!ctx)return;for(const [k,m] of[['tabla',.62],['tan',1],['sur',.22]])bus[k].gain.setTargetAtTime(S[k+'On']?(S[k+'V']/100)**1.6*m:0,ctx.currentTime,.03)}
 function fire(b,to,t,rate,gain,pan=0){
   const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=gain;
   if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;s.connect(g).connect(p).connect(to)}else s.connect(g).connect(to);
@@ -189,11 +178,17 @@ function fire(b,to,t,rate,gain,pan=0){
 }
 let ring={};
 function strike([d,b],t,v){
-  const hum=()=>v*(.93+Math.random()*.14);
+  const hum=()=>v*(.92+Math.random()*.14),off=1+(Math.random()-.5)*.004;
   // A new stroke on the same drum cuts off the old one, as a hand would
-  const choke=(k,o)=>{const p=ring[k];if(p&&p.t<t)p.g.gain.setTargetAtTime(0,t,.012);ring[k]=o};
-  if(d)choke('d',fire(buf[d],bus.tabla,t,tablaHz()/TAB,hum()*(d==='te'?.5:.75),.18));
-  if(b)choke('b',fire(buf[b],bus.tabla,t,(tablaHz()/TAB)**.3,hum()*(b==='ke'?.5:.95),-.18));
+  const choke=(k,o,tau)=>{const p=ring[k];if(p&&p.t<t)p.g.gain.setTargetAtTime(0,t,tau);ring[k]=o};
+  if(d)choke('d',fire(buf[d],bus.tabla,t,off*tablaHz()/TAB,hum()*GAIN[d],.15),/te|re|tak/.test(d)?.008:.025);
+  if(b)choke('b',fire(buf[b],bus.bayan,t,off*(tablaHz()/TAB)**.3,hum()*GAIN[b],-.15),/k/.test(b)?.01:.03);
+}
+const GAIN={na:.85,tin:.85,tun:.6,te:.5,re:.45,tak:.55,ge:.62,gd:.7,go:.65,ke:.6,ka:.55};
+// Tanpura: the recorded string nearest the wanted pitch, so it is never shifted more than a tone
+function string(semi,t,gain,pan,cents=0){
+  const m=S.sa+semi,k=Object.keys(STR).reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);
+  fire(buf['t'+k],bus.tan,t,440*2**((m-69+(S.cents+cents)/100)/12)/STR[k],gain*(.9+Math.random()*.14),pan);
 }
 function surStart(){
   surStop();if(!S.surOn)return;const f=saHz(),w=ctx.createPeriodicWave(new Float32Array([0,1,.55,.45,.3,.26,.16,.12,.09,.06]),new Float32Array(10));
@@ -214,17 +209,20 @@ function tick(){
     nextBeat+=len;beat++;
   }
   while(nextPluck<horizon){
-    const st=pluck%4,gap=60/S.tanS,r=saHz()/TAN;
+    const st=pluck%4,gap=60/S.tanS;
     if(S.tanOn){
-      if(st===0)fire(buf.low,bus.tan,nextPluck,r*2**(+S.first/12),.75,-.3);
-      else if(st===3)fire(buf.low,bus.tan,nextPluck,r,.85,.3);
-      else fire(buf.st,bus.tan,nextPluck,r*(st===1?1:1.0012),.62,st===1?-.1:.1);
+      const t=nextPluck+Math.random()*.02;
+      if(st===0)string(+S.first-12,t,.62,-.35);
+      else if(st===3)string(-12,t,.72,.35);
+      else string(0,t,.55,st===1?-.12:.12,st===1?-1:1);
     }
     nextPluck+=gap*(st===3?1.35:1);pluck++;
   }
 }
 async function start(){
   if(!ctx)init();
+  ctx.resume();$('play').textContent='Loading…';$('play').disabled=true;
+  try{await ready()}catch{$('play').textContent='Sounds failed. Try again';return}finally{$('play').disabled=false}
   await ctx.resume();out.gain.cancelScheduledValues(0);out.gain.value=1;
   beat=pluck=0;queue=[];ring={};nextPluck=ctx.currentTime+.08;nextBeat=nextPluck+(S.tanOn&&S.tablaOn?60/S.tanS*2:0);
   playing=true;last=performance.now();$('play').textContent='Stop';surStart();tick();timer=setInterval(tick,30);
@@ -283,8 +281,9 @@ $('use').onclick=()=>{const v=$('custom').value;try{const p=parse(v);S.custom=v;
 for(const k of['sa','cents','first','ramp','tanS','tablaV','tanV','surV'])$(k).addEventListener('input',e=>{S[k]=+e.target.value;if(k==='cents')$('centsv').textContent=(S.cents>0?'+':'')+S.cents+' cents';mix();if(playing&&['sa','cents','first'].includes(k))if(sur&&k==='cents'){const r=saHz();[r,r*1.002,r/2,r*2**(S.first/12)].forEach((f,i)=>sur[i].o.frequency.setTargetAtTime(f,ctx.currentTime,.03))}else surStart();store()});
 for(const k of['tablaOn','tanOn','surOn'])$(k).onchange=e=>{S[k]=e.target.checked;mix();if(playing&&k==='surOn')surStart();store()};
 $('save').onclick=()=>{const name=$('pname').value.trim()||`${S.taal} ${S.bpm}`;presets=presets.filter(p=>p.name!==name);presets.push({name,S:{...S}});$('pname').value='';drawPresets();store()};
-for(const [id,h] of[['dBayan',[,'ge']],['dDayan',['na']]]){const hit=async()=>{if(!ctx)init();await ctx.resume();strike(h,ctx.currentTime+.005,.9);glow(id)};$(id).addEventListener('click',hit);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){hit()}})}
+for(const [id,h] of[['dBayan',[,'ge']],['dDayan',['na']]]){const hit=async()=>{if(!ctx)init();ctx.resume();try{await ready()}catch{return}await ctx.resume();strike(h,ctx.currentTime+.005,.9);glow(id)};$(id).addEventListener('click',hit);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){hit()}})}
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/^(BUTTON|TEXTAREA|SELECT|INPUT)$/.test(e.target.tagName)){e.preventDefault();$('play').click()}});
+load().catch(()=>{});
 const boot=d=>{let o=d&&d.S?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('riyaz'))}catch{}
   if(o){S={...DEF,...o.S};presets=o.presets||[];played=o.played||0}render();drawPresets()};
 // Keep the screen on while playing, and make the app work offline

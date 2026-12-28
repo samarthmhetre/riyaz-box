@@ -1,6 +1,25 @@
 // Network first, so updates show up straight away; the saved copy is used offline.
-const CACHE = 'riyaz-box-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'riyaz-box-v2';
+const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  'sounds/gd.wav',
+  'sounds/ge.wav',
+  'sounds/go.wav',
+  'sounds/ka.wav',
+  'sounds/ke.wav',
+  'sounds/na.wav',
+  'sounds/re.wav',
+  'sounds/t34.mp3',
+  'sounds/t38.mp3',
+  'sounds/t42.mp3',
+  'sounds/t46.mp3',
+  'sounds/t50.mp3',
+  'sounds/t54.mp3',
+  'sounds/t58.mp3',
+  'sounds/tak.wav',
+  'sounds/te.wav',
+  'sounds/tin.wav',
+  'sounds/tun.wav',
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
