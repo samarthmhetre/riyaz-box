@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Riyaz Box</title>
-<meta name="claude:search" content="A practice accompanist for Indian classical music: a tabla, tanpura and sur peti (shruti box) player in the browser. Pick a taal and Sa, set the tempo, and follow the beat grid while two drawn drums light up with each stroke. Also has tap tempo, a custom theka editor and saved presets. Mulberry and marigold look.">
+<meta name="claude:search" content="A practice accompanist for Indian classical music in the browser: tabla, two tanpuras, sur peti, swarmandal, manjira and metronome. Pick a taal, raag and Sa, set the tempo, and follow the beat grid while two drawn drums light up with each stroke. Has raag presets, a mixer with equaliser, tuner, recorder, setlist and practice history. Mulberry and marigold look; also called a tabla and tanpura player.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,33 +12,39 @@
 :root{color-scheme:dark;--bg:#4d0f2b;--deep:#360820;--mid:#6d1c40;--ink:#fff3e2;--soft:#ecc3c4;--gold:#ffb21a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Yatra One",Mukta,serif;font-weight:400;line-height:1.05;margin:0}
-h1{font-size:34px}h2{font-size:24px;margin-bottom:14px}
-.band{padding:24px max(16px,calc(50vw - 590px))}
+h1,h2,h3{font-family:"Yatra One",Mukta,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:34px}h2{font-size:24px;margin-bottom:12px}h3{font-size:20px}p{margin:0 0 10px;max-width:68ch}
+.band{padding:22px max(16px,calc(50vw - 590px))}
 button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
-button,select,textarea,input[type=text]{min-height:44px;border:0;border-radius:8px;background:var(--mid);padding:8px 14px}
-button{cursor:pointer;font-weight:600}button:hover{background:#85264f}
-select,textarea,input[type=text]{width:100%}option{background:var(--deep)}
+button,select,textarea,input[type=text],input[type=number],input[type=search]{min-height:44px;border:0;border-radius:8px;background:var(--mid);padding:8px 14px}
+button{cursor:pointer;font-weight:600}button:hover{background:#85264f}button:disabled{opacity:.55;cursor:default}
+button.on{background:var(--gold);color:#360820}
+select,textarea,input[type=text],input[type=number],input[type=search]{width:100%}option,optgroup{background:var(--deep)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gold)}
-label{display:block;color:var(--soft)}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--gold);flex:none}
+label{display:block;color:var(--soft)}label.ck{display:flex;align-items:center;gap:10px;min-height:44px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:26px 36px}
+.note{color:var(--soft);font-size:15px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
 <style>
-#stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 36px;align-items:center}
+#stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px 36px;align-items:center}
 #stage header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 #drums{width:100%;display:block;touch-action:manipulation}
 #drums g{cursor:pointer}
 .hit{opacity:0;transition:opacity .35s}.hit.on{opacity:.75;transition:none}
-#bol{font:400 clamp(56px,11vw,104px)/1 "Yatra One",serif;color:var(--gold);min-height:1em;overflow-wrap:normal;white-space:nowrap}
-#bol.long{font-size:clamp(36px,7vw,64px);line-height:1.6}
-#play{background:var(--gold);color:#360820;font-size:20px;font-weight:800;padding:12px 34px;min-height:56px}
-#play:hover{background:#ffc654}
+#bol{font:400 clamp(56px,11vw,104px)/1 "Yatra One",serif;color:var(--gold);min-height:1em;white-space:nowrap}
+#bol.long{font-size:clamp(32px,6vw,58px);line-height:1.75}
 #bpm{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-@media(max-width:600px){#stage{grid-template-columns:minmax(0,1fr);gap:12px}#stage header{grid-column:auto}}
+#bpmrow{margin:6px 0}
+/* On a phone the drums sit beside the bol, so the beat grid is on the first screen */
+@media(max-width:600px){#stage{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:4px 14px;padding-block:14px}#ctl{display:contents}#drums{grid-row:2/span 2;grid-column:1}
+#bol{font-size:52px;align-self:end}#bol.long{font-size:27px;line-height:1.9}#bpmrow{margin:0;gap:4px 8px;line-height:1.25;font-size:15px;align-self:start}#bpm{font-size:36px}
+#tempo,#steps{grid-column:1/-1}#steps{gap:6px;flex-wrap:nowrap}#steps button{flex:1 1 auto;padding-inline:6px;font-size:15px;white-space:nowrap}h1{font-size:28px}}
 </style>
 <main>
 <section class="band" id="stage">
@@ -53,245 +59,112 @@ label{display:block;color:var(--soft)}
 <g id="dBayan" tabindex="0" role="button" aria-label="Bayan, bass drum"><circle cx="152" cy="150" r="142" fill="url(#cu)"/><circle cx="152" cy="150" r="128" fill="#d98b2b"/><circle cx="152" cy="150" r="128" fill="none" stroke="#7d2f14" stroke-width="11" stroke-dasharray="15 10.1"/><circle cx="152" cy="150" r="118" fill="#d6b27c"/><circle cx="152" cy="150" r="101" fill="url(#sk)"/><circle cx="128" cy="126" r="43" fill="url(#sy)"/><circle class="hit" cx="152" cy="150" r="101" fill="#ffb21a"/></g>
 <g id="dDayan" tabindex="0" role="button" aria-label="Dayan, treble drum"><circle cx="396" cy="174" r="102" fill="url(#wd)"/><circle cx="396" cy="174" r="91" fill="#d98b2b"/><circle cx="396" cy="174" r="91" fill="none" stroke="#7d2f14" stroke-width="9" stroke-dasharray="11 8.06"/><circle cx="396" cy="174" r="83" fill="#d6b27c"/><circle cx="396" cy="174" r="69" fill="url(#sk)"/><circle cx="396" cy="174" r="36" fill="url(#sy)"/><circle class="hit" cx="396" cy="174" r="69" fill="#ffb21a"/></g>
 </svg>
-<div>
+<div id="ctl">
 <div id="bol" aria-hidden="true">Dha</div>
-<div class="row" style="margin:10px 0 6px"><span id="bpm">80</span><span>beats a minute<br><span id="laya"></span></span></div>
-<input id="tempo" type="range" min="20" max="400" aria-label="Tempo">
-<div class="row"><button id="play">Play</button><button id="minus" aria-label="Slower by one">−1</button><button id="plus" aria-label="Faster by one">+1</button><button id="half">Half</button><button id="dbl">Double</button><button id="tap">Tap tempo</button></div>
+<div class="row" id="bpmrow"><span id="bpm">80</span><span>beats a minute<br><span id="laya"></span></span></div>
+<input id="tempo" type="range" min="0" max="1000" aria-label="Tempo">
+<div class="row" id="steps"><button id="minus" aria-label="Slower by one">−1</button><button id="plus" aria-label="Faster by one">+1</button><button id="half">Half</button><button id="dbl">Double</button><button id="tap">Tap tempo</button></div>
 </div>
 </section>
 
 <style>
 #taalband{background:var(--deep)}
-#head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-bottom:16px}
-#grid{display:flex;flex-wrap:wrap;gap:14px 10px}
+#head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-bottom:14px}
+#grid{display:flex;flex-wrap:wrap;gap:12px 10px}
 .vib{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;flex:var(--n) 1 calc(var(--n)*58px)}
-.vib b{grid-column:1/-1;font-size:15px;color:var(--soft);font-weight:600}
-.vib div{grid-row:2;background:var(--mid);border-radius:6px;padding:10px 2px;text-align:center;font-size:17px;font-weight:600;line-height:1.2;min-height:62px}
+.vib b{grid-column:1/-1;white-space:nowrap;font-size:15px;color:var(--soft);font-weight:600}
+.vib div{grid-row:2;background:var(--mid);border-radius:6px;padding:9px 2px;text-align:center;font-size:17px;font-weight:600;line-height:1.2;min-height:60px}
 .vib div small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
-.vib div.lg{font-size:13px}.vib.kh div{background:none;box-shadow:inset 0 0 0 2px var(--mid)}
+.vib div.lg{font-size:13px;overflow-wrap:anywhere}.vib.kh div{background:none;box-shadow:inset 0 0 0 2px var(--mid)}
 .vib div.on{background:var(--gold)!important;color:#360820}.vib div.on small{color:#360820}
+@media(max-width:600px){#head{grid-template-columns:minmax(0,1fr) auto}#head label:first-child{grid-column:1/-1}}
 </style>
 <section class="band" id="taalband">
-<div id="head"><label>Taal<select id="taal"></select></label><button id="edit">Write your own</button></div>
+<div id="head"><label>Taal<select id="taal"></select></label><label>Style<select id="style"></select></label><button id="star" aria-pressed="false">Star</button></div>
 <div id="grid"></div>
-<div id="editor" hidden style="margin-top:18px">
-<label for="custom">Your theka: one word per beat, | between vibhags, 0 first for a khali vibhag, - for a rest</label>
+<div id="editor" hidden style="margin-top:16px">
+<label for="custom">Your theka: one word per beat, | between vibhags, 0 first for khali, - for a rest, /2 for a half beat</label>
 <textarea id="custom" rows="3" style="margin:6px 0"></textarea>
 <div class="row"><button id="use">Use this theka</button><span id="err" role="status"></span></div>
 </div>
 </section>
 
 <style>
-#mix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 36px}
-@media(max-width:600px){#mix{grid-template-columns:minmax(0,1fr)}}
-.sw{display:flex;justify-content:space-between;align-items:center}
-.sw input{width:26px;height:26px;accent-color:var(--gold)}
-.sw label{display:flex;align-items:center;gap:10px;min-height:44px;flex:1;justify-content:space-between}
-#presets button{background:var(--mid)}#presets .x{margin-left:-6px;padding:8px 14px}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:0}
+#tabs button{flex:none;background:none;border-radius:8px 8px 0 0;color:var(--soft)}
+#tabs button[aria-selected=true]{background:var(--mid);color:var(--ink)}
+.pane{border-top:3px solid var(--mid);min-height:420px;padding-bottom:40px}
+.mx{display:grid;grid-template-columns:130px minmax(0,2fr) minmax(0,1fr);gap:0 16px;align-items:center;max-width:820px}
+.mx .h{color:var(--soft);font-size:15px}
+#eqs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:560px;text-align:center;font-size:13px}
+#eqs input{writing-mode:vertical-lr;direction:rtl;width:44px;height:140px}
+#strings{display:flex;gap:2px;height:150px;touch-action:none;cursor:pointer;user-select:none}
+#strings span{flex:1;display:flex;align-items:flex-end;justify-content:center;font-size:13px;padding-bottom:4px;background:linear-gradient(90deg,transparent calc(50% - 1px),#ffe3b0 calc(50% - 1px),#ffe3b0 calc(50% + 1px),transparent calc(50% + 1px)) no-repeat top/100% 118px;border-radius:4px}
+#strings span.on{background-color:#a3476b}
+#raaginfo dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:12px 0}#raaginfo dt{color:var(--soft)}#raaginfo dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:600px){.mx{grid-template-columns:134px minmax(0,1.5fr) minmax(0,1fr);gap:0 10px}.mx label{white-space:nowrap;gap:8px}#tabs{gap:2px}#tabs button{padding-inline:10px}}
 </style>
-<section class="band" id="mix">
-<div><h2>Pitch</h2><label>Sa<select id="sa"></select></label><label>Fine tune: <span id="centsv"></span><input id="cents" type="range" min="-50" max="50"></label>
-<label>Raise tempo every avartan<select id="ramp"><option value="0">Off</option><option value="1">By 1</option><option value="2">By 2</option><option value="5">By 5</option></select></label></div>
-<div><h2>Instruments</h2>
-<div class="sw"><label>Tabla<input type="checkbox" id="tablaOn"></label></div><input id="tablaV" type="range" min="0" max="100" aria-label="Tabla volume">
-<div class="sw"><label>Tanpura<input type="checkbox" id="tanOn"></label></div><input id="tanV" type="range" min="0" max="100" aria-label="Tanpura volume">
-<div class="sw"><label>Sur peti<input type="checkbox" id="surOn"></label></div><input id="surV" type="range" min="0" max="100" aria-label="Sur peti volume"></div>
-<div><h2>Tanpura</h2><label>First string<select id="first"><option value="7">Pa</option><option value="5">Ma</option><option value="11">Ni</option><option value="9">Dha</option><option value="10">Komal Ni</option></select></label><label>Plucking speed<input id="tanS" type="range" min="25" max="90"></label>
-<label>Preset name<input type="text" id="pname" maxlength="30" placeholder="Morning riyaz"></label><button id="save" style="margin-top:8px">Save preset</button></div>
-<div id="presets" class="row" style="grid-column:1/-1"></div>
-</section>
+<nav class="band" id="tabs" role="tablist" aria-label="Controls" style="padding-block:20px 0"></nav>
+
+<section class="band pane" id="p-tune"><div class="cols">
+<div><h2>Pitch and rhythm</h2><label>Sa<select id="sa"></select></label><label>Fine tune: <span id="centsv"></span><input id="cents" type="range" min="-50" max="50"></label>
+<label>Tabla tuned to<select id="tabTo"><option value="0">Sa</option><option value="5">Ma</option><option value="7">Pa</option><option value="-12">Low Sa, more bass</option></select></label>
+<label>Variations<select id="vary"><option value="0">Only when I press Fill</option><option value="4">Every 4 avartans</option><option value="2">Every 2 avartans</option><option value="1">Every avartan</option></select></label>
+<label>When I press Stop<select id="ending"><option value="cut">Stop at once</option><option value="mukh">Play a mukhda, land on sam</option></select></label>
+<label class="ck"><input type="checkbox" id="lead">Start from the last vibhag</label></div>
+<div><h2>First tanpura</h2><label>First string<select id="first"></select></label><label>Second string<select id="second"></select></label><label>Plucking speed<input id="tanS" type="range" min="25" max="110"></label>
+<h2 style="margin-top:18px">Second tanpura</h2><label>First string<select id="first2"></select></label><label>Second string<select id="second2"></select></label><label>Plucking speed<input id="tan2S" type="range" min="25" max="110"></label><p class="note">Turn it on in Mixer.</p></div>
+<div><h2>Speed up</h2><p class="note">Raises the tempo by itself as you practise.</p>
+<label>Raise by<select id="ramp"><option value="0">Off</option><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="5">5 BPM</option><option value="10">10 BPM</option></select></label>
+<label>Every<select id="rampN"><option value="1">avartan</option><option value="2">2 avartans</option><option value="4">4 avartans</option><option value="8">8 avartans</option></select></label>
+<label>Stop raising at (BPM)<input id="rampMax" type="number" min="10" max="700" inputmode="numeric"></label></div>
+</div></section>
+
+<section class="band pane" id="p-raag" hidden><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+<div><h2>Raag</h2><label>Search by name, thaat or time<input id="rq" type="search" placeholder="Morning, Kafi, Yaman"></label>
+<label>Raag<select id="raag" size="1"></select></label>
+<div id="raaginfo"></div>
+<div class="row"><button id="hear">Hear aaroh and avroh</button><button id="hearp">Hear pakad</button><button id="hearstop">Stop phrase</button></div></div>
+<div><h2>Swarmandal</h2><p class="note">Slide across the strings to play.</p><div id="strings" aria-label="Swarmandal strings"></div>
+<div class="row" style="margin:12px 0"><button id="strum">Strum up</button><button id="strumd">Strum down</button></div>
+<label>Strum by itself<select id="swEvery"><option value="0">Off</option><option value="6">Every 6 seconds</option><option value="10">Every 10 seconds</option><option value="15">Every 15 seconds</option><option value="25">Every 25 seconds</option></select></label>
+<label>Strum speed<input id="swSpeed" type="range" min="3" max="24"></label>
+<label>Strings tuned to<input id="swNotes" type="text" autocapitalize="off" autocomplete="off" spellcheck="false"></label></div>
+</div></section>
+
+<section class="band pane" id="p-mix" hidden><h2>Mixer</h2><div class="mx" id="mxrows"></div>
+<div class="cols" style="margin-top:26px"><div><h2>Equaliser</h2><label>Preset<select id="eqP"></select></label><div id="eqs"></div></div>
+<div><h2>Metronome click</h2><label>Click with the tabla<select id="click"><option value="">Off</option><option value="wood">Indian, wooden</option><option value="beep">Western, electronic</option></select></label><p class="note" style="margin-top:8px">For a metronome alone, choose one at the end of the Taal menu.</p></div></div></section>
+
+<section class="band pane" id="p-tools" hidden><div class="cols">
+<div><h2>Tuner</h2><div style="font:400 64px/1 'Yatra One',serif;color:var(--gold)" id="tnote">–</div><div id="tcents" class="note">Sing or play one steady note</div>
+<div style="height:10px;background:var(--deep);border-radius:5px;margin:12px 0;position:relative"><i id="tpin" style="position:absolute;left:50%;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:var(--gold)"></i></div>
+<div class="row"><button id="tuner">Start tuner</button><button id="setSa" disabled>Use as my Sa</button></div><p id="tmsg" class="note" role="status" style="margin-top:8px"></p></div>
+<div><h2>Recorder</h2><label class="ck"><input type="checkbox" id="recMic" checked>Include my microphone</label><p class="note">Use wired headphones, or the mic picks up the instruments twice.</p><div class="row"><button id="rec">Record</button><span id="recT"></span></div><p id="rmsg" class="note" role="status" style="margin-top:8px"></p><div id="takes"></div></div>
+</div></section>
+
+<section class="band pane" id="p-saved" hidden><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+<div><h2>Presets and setlist</h2><p class="note">Presets play in this order. Step through them with Previous and Next, or a page-turn pedal.</p>
+<div class="row"><input type="text" id="pname" maxlength="40" placeholder="Name, such as Yaman vilambit" aria-label="Preset name" style="flex:1 1 180px"><button id="save">Save current</button></div>
+<div id="presets" style="margin:12px 0"></div>
+<div class="row"><button id="prev">Previous</button><button id="next">Next</button><button id="xp">Export or import</button></div>
+<div id="xbox" hidden style="margin-top:10px"><label for="xt">Copy this text to another phone, or paste one here and import it</label><textarea id="xt" rows="4"></textarea><div class="row" style="margin-top:6px"><button id="xc">Copy</button><button id="xi">Import</button><span id="xm" role="status"></span></div></div></div>
+<div><h2>Practice history</h2><div class="row" style="align-items:end"><label style="flex:1 1 140px">Show<select id="hv"><option value="d">Last 14 days</option><option value="w">Last 12 weeks</option><option value="m">Last 12 months</option></select></label><label style="flex:1 1 140px">Daily goal, minutes<input id="goal" type="number" min="1" max="600" inputmode="numeric"></label></div>
+<p id="hsum" style="margin:12px 0 6px;font-size:18px;font-weight:600"></p><svg id="hist" width="100%" height="170" role="img" aria-label="Minutes practised"></svg></div>
+</div></section>
 </main>
 
-<script>
-{
-const $=i=>document.getElementById(i);
-// ---------- Taals. Format: vibhags split by |, each starts with its mark (X sam, 0 khali, number = tali)
-const TAALS={
-Teentaal:'X Dha Dhin Dhin Dha|2 Dha Dhin Dhin Dha|0 Dha Tin Tin Ta|3 Ta Dhin Dhin Dha',
-Keherwa:'X Dha Ge Na Ti|0 Na Ke Dhi Na',
-Dadra:'X Dha Dhi Na|0 Dha Tu Na',
-Rupak:'0 Tin Tin Na|1 Dhi Na|2 Dhi Na',
-Jhaptaal:'X Dhi Na|2 Dhi Dhi Na|0 Tin Na|3 Dhi Dhi Na',
-Ektaal:'X Dhin Dhin|0 DhaGe TiRaKiTa|2 Tu Na|0 Kat Ta|3 DhaGe TiRaKiTa|4 Dhin Na',
-Deepchandi:'X Dha Dhin -|2 Dha Dha Tin -|0 Ta Tin -|3 Dha Dha Dhin -',
-Chautaal:'X Dha Dha|0 Din Ta|2 KiTa Dha|0 Din Ta|3 TiTa KaTa|4 GaDi GaNa',
-Dhamar:'X Ka Dhi Te Dhi Te|2 Dha -|0 Ge Ti Te|3 Ti Te Ta -',
-Jhoomra:'X Dhin -Dha TiRaKiTa|2 Dhin Dhin DhaGe TiRaKiTa|0 Tin -Ta TiRaKiTa|3 Dhin Dhin DhaGe TiRaKiTa',
-Tilwada:'X Dha TiRaKiTa Dhin Dhin|2 Dha Dha Tin Tin|0 Ta TiRaKiTa Dhin Dhin|3 Dha Dha Dhin Dhin',
-Addha:'X Dha -Dhin - Dha|2 Dha -Dhin - Dha|0 Dha -Tin - Ta|3 Ta -Dhin - Dha'};
-// bol -> [dayan stroke, bayan stroke]
-const BOL={dha:['na','ge'],dhin:['tin','gd'],dhi:['tin','gd'],din:['tun','gd'],na:['na'],ta:['na'],tin:['tin'],tu:['tun'],tun:['tun'],di:['tun'],
-ti:['te'],te:['te'],ra:['re'],re:['re'],ge:[,'go'],ga:[,'go'],ghe:[,'go'],ka:[,'ke'],ke:[,'ke'],ki:[,'ka'],kat:[,'ke'],'-':[]};
-const CLOSED=/^(TiRaKiTa|KiTa|TiTa|KaTa)$/;
-function parse(src){
-  const beats=[],vibs=[];let tali=2;
-  for(const [vi,part] of src.trim().split('|').entries()){
-    const w=part.trim().split(/\s+/).filter(Boolean);if(!w.length)continue;
-    let mark=/^(X|\d)$/i.test(w[0])?w.shift().toUpperCase():vi?String(tali):'X';
-    if(mark>'0'&&mark<='9')tali=+mark+1;
-    if(!w.length)continue;
-    vibs.push({mark,start:beats.length,n:w.length});
-    for(const word of w){
-      const syl=word.match(/-|[A-Z]?[a-z]+/g)||[];
-      if(syl.join('')!==word)throw word;
-      beats.push({word,hits:syl.map((s,i)=>{const b=BOL[s.toLowerCase()];if(!b)throw s;return CLOSED.test(word)&&i===syl.length-1?['tak']:b})});
-    }
-  }
-  if(!beats.length)throw '';
-  return{beats,vibs};
-}
-// ---------- State
-const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const DEF={bpm:80,taal:'Teentaal',custom:'X Dha Dhin Na Ge|0 Tin Na Ke Na',sa:49,cents:0,ramp:0,tablaOn:true,tanOn:true,surOn:false,tablaV:80,tanV:55,surV:30,first:7,tanS:50};
-let S={...DEF},presets=[],T,playing=false,ctx,out,bus={},buf,live=new Set(),beat=0,nextBeat=0,pluck=0,nextPluck=0,timer,queue=[],sur=null,played=0,last=0;
-const store=()=>{try{localStorage.setItem('riyaz',JSON.stringify({S,presets}))}catch{}};
-// ---------- Sound: recorded tabla strokes (CC0) and tanpura strings from a physical string model, in sounds/
-const TAB=279.3; // the recorded dayan's Sa, in Hz
-const STR={34:58.278,38:73.42,42:92.512,46:116.552,50:146.833,54:185.003,58:233.164}; // each string file's pitch
-buf={};let loading;
-function load(){
-  const dec=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100);
-  const get=async(k,file)=>{if(buf[k])return;const res=await fetch('sounds/'+file);if(!res.ok)throw Error(file);const b=await res.arrayBuffer();buf[k]=await new Promise((y,n)=>dec.decodeAudioData(b,y,n))};
-  return loading=Promise.all([...['na','tin','tun','te','re','tak','ge','gd','go','ke','ka'].map(k=>get(k,k+'.wav')),...Object.keys(STR).map(k=>get('t'+k,'t'+k+'.mp3'))]).catch(e=>{loading=null;throw e});
-}
-const ready=()=>loading||load();
-function init(){
-  ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
-  out=ctx.createGain();const lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;out.connect(lim).connect(ctx.destination);
-  const rev=ctx.createConvolver(),wet=ctx.createGain(),ir=ctx.createBuffer(2,ctx.sampleRate*1.1|0,ctx.sampleRate);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=0;i<d.length;i++){y+=.35*(Math.random()*2-1-y);d[i]=y*Math.exp(-i/ctx.sampleRate/.2)}}
-  rev.buffer=ir;wet.gain.value=.16;rev.connect(wet).connect(out);
-  for(const k of['tabla','tan','sur']){bus[k]=ctx.createGain();bus[k].connect(out);bus[k].connect(rev)}
-  // Gentle drive adds overtones to the bayan, so small speakers can carry it
-  const sh=ctx.createWaveShaper(),cv=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;cv[i]=(Math.tanh(1.9*x+.25)-Math.tanh(.25))/Math.tanh(1.9)}
-  sh.curve=cv;sh.oversample='2x';bus.bayan=ctx.createGain();const dc=ctx.createBiquadFilter();dc.type='highpass';dc.frequency.value=40;bus.bayan.connect(sh).connect(dc).connect(bus.tabla);
-  mix();
-}
-const saHz=()=>440*2**((S.sa-69+S.cents/100)/12);
-const tablaHz=()=>{let f=saHz();while(f<197)f*=2;while(f>395)f/=2;return f};
-function mix(){if(!ctx)return;for(const [k,m] of[['tabla',.62],['tan',1],['sur',.22]])bus[k].gain.setTargetAtTime(S[k+'On']?(S[k+'V']/100)**1.6*m:0,ctx.currentTime,.03)}
-function fire(b,to,t,rate,gain,pan=0){
-  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=gain;
-  if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;s.connect(g).connect(p).connect(to)}else s.connect(g).connect(to);
-  s.start(t);const o={s,g,t};live.add(o);s.onended=()=>live.delete(o);return o;
-}
-let ring={};
-function strike([d,b],t,v){
-  const hum=()=>v*(.92+Math.random()*.14),off=1+(Math.random()-.5)*.004;
-  // A new stroke on the same drum cuts off the old one, as a hand would
-  const choke=(k,o,tau)=>{const p=ring[k];if(p&&p.t<t)p.g.gain.setTargetAtTime(0,t,tau);ring[k]=o};
-  if(d)choke('d',fire(buf[d],bus.tabla,t,off*tablaHz()/TAB,hum()*GAIN[d],.15),/te|re|tak/.test(d)?.008:.025);
-  if(b)choke('b',fire(buf[b],bus.bayan,t,off*(tablaHz()/TAB)**.3,hum()*GAIN[b],-.15),/k/.test(b)?.01:.03);
-}
-const GAIN={na:.85,tin:.85,tun:.6,te:.5,re:.45,tak:.55,ge:.62,gd:.7,go:.65,ke:.6,ka:.55};
-// Tanpura: the recorded string nearest the wanted pitch, so it is never shifted more than a tone
-function string(semi,t,gain,pan,cents=0){
-  const m=S.sa+semi,k=Object.keys(STR).reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);
-  fire(buf['t'+k],bus.tan,t,440*2**((m-69+(S.cents+cents)/100)/12)/STR[k],gain*(.9+Math.random()*.14),pan);
-}
-function surStart(){
-  surStop();if(!S.surOn)return;const f=saHz(),w=ctx.createPeriodicWave(new Float32Array([0,1,.55,.45,.3,.26,.16,.12,.09,.06]),new Float32Array(10));
-  sur=[[f,.5],[f*1.002,.3],[f/2,.4],[f*2**(+S.first/12),S.first==7||S.first==5?.28:0]].map(([hz,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.setPeriodicWave(w);o.frequency.value=hz;g.gain.value=0;g.gain.setTargetAtTime(a,ctx.currentTime,.15);o.connect(g).connect(bus.sur);o.start();return{o,g}});
-}
-function surStop(){if(sur)for(const {o,g} of sur){g.gain.setTargetAtTime(0,ctx.currentTime,.05);o.stop(ctx.currentTime+.4)}sur=null}
-// ---------- Scheduler: looks ahead so timing comes from the audio clock
-function tick(){
-  const now=ctx.currentTime,horizon=now+(document.hidden?1.6:.14);
-  if(nextBeat<now-.3)nextBeat=now+.05;
-  if(nextPluck<now-.3)nextPluck=now+.05;
-  while(nextBeat<horizon){
-    if(beat>=T.beats.length)beat=0;
-    if(beat===0&&queue.started&&S.ramp>0){S.bpm=Math.min(400,S.bpm+ +S.ramp);showTempo()}
-    queue.started=true;
-    const len=60/S.bpm,b=T.beats[beat],n=b.hits.length,v=beat===0?1:T.vibs.some(x=>x.start===beat)?.88:.78;
-    b.hits.forEach((h,i)=>{const t=nextBeat+len*i/n;if(S.tablaOn)strike(h,t,i?v*.82:v);queue.push({t,beat,h,first:!i})});
-    nextBeat+=len;beat++;
-  }
-  while(nextPluck<horizon){
-    const st=pluck%4,gap=60/S.tanS;
-    if(S.tanOn){
-      const t=nextPluck+Math.random()*.02;
-      if(st===0)string(+S.first-12,t,.62,-.35);
-      else if(st===3)string(-12,t,.72,.35);
-      else string(0,t,.55,st===1?-.12:.12,st===1?-1:1);
-    }
-    nextPluck+=gap*(st===3?1.35:1);pluck++;
-  }
-}
-async function start(){
-  if(!ctx)init();
-  ctx.resume();$('play').textContent='Loading…';$('play').disabled=true;
-  try{await ready()}catch{$('play').textContent='Sounds failed. Try again';return}finally{$('play').disabled=false}
-  await ctx.resume();out.gain.cancelScheduledValues(0);out.gain.value=1;
-  beat=pluck=0;queue=[];ring={};nextPluck=ctx.currentTime+.08;nextBeat=nextPluck+(S.tanOn&&S.tablaOn?60/S.tanS*2:0);
-  playing=true;last=performance.now();$('play').textContent='Stop';surStart();tick();timer=setInterval(tick,30);
-  if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:S.taal+' in '+$('sa').selectedOptions[0].text,artist:'Riyaz Box'})}catch{}
-  requestAnimationFrame(frame);
-}
-function stop(){
-  playing=false;clearInterval(timer);$('play').textContent='Play';surStop();
-  const t=ctx.currentTime;for(const o of live){if(o.t>t)o.s.stop();else{o.g.gain.cancelScheduledValues(t);o.g.gain.setTargetAtTime(0,t,.12);o.s.stop(t+.8)}}
-  queue=[];light(-1);
-}
-// ---------- Screen
-const cells=()=>document.querySelectorAll('#grid .vib div');
-function light(i){cells().forEach((c,k)=>c.classList.toggle('on',k===i))}
-function glow(id){const h=document.querySelector('#'+id+' .hit');h.classList.add('on');h.getBoundingClientRect();requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.remove('on')))}
-function showBol(w){$('bol').textContent=w;$('bol').className=w.length>4?'long':''}
-function frame(p){
-  if(!playing)return;
-  const t=ctx.currentTime-(ctx.outputLatency||0);
-  while(queue.length&&queue[0].t<=t){const q=queue.shift();if(q.first){light(q.beat);showBol(T.beats[q.beat]?.word||'')}if(q.h[0])glow('dDayan');if(q.h[1])glow('dBayan')}
-  played+=Math.max(0,p-last);last=p;const s=played/1000|0;$('clock').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')+' practised';
-  requestAnimationFrame(frame);
-}
-function showTempo(){$('bpm').textContent=S.bpm;$('tempo').value=S.bpm;$('laya').textContent=S.bpm<60?'Vilambit':S.bpm<160?'Madhya laya':'Drut'}
-function setTempo(v){S.bpm=Math.max(20,Math.min(400,Math.round(v)));showTempo();store()}
-function loadTaal(){
-  try{T=parse(S.taal==='Custom'?S.custom:TAALS[S.taal])}catch{S.taal='Teentaal';T=parse(TAALS.Teentaal)}
-  beat=0;queue=[];
-  const g=$('grid');g.replaceChildren(...T.vibs.map(v=>{
-    const d=document.createElement('div');d.className='vib'+(v.mark==='0'?' kh':'');d.style.setProperty('--n',v.n);
-    const m=document.createElement('b');m.textContent=v.mark==='X'?'Sam':v.mark==='0'?(v.start?'Khali':'Sam, khali'):'Tali '+v.mark;d.append(m);
-    for(let i=0;i<v.n;i++){const c=document.createElement('div'),s=document.createElement('small'),w=T.beats[v.start+i].word;c.append(w==='-'?'–':w);if(w.length>5)c.className='lg';s.textContent=v.start+i+1;c.append(s);d.append(c)}
-    return d}));
-  showBol(T.beats[0].word);$('taal').value=S.taal;
-}
-function render(){
-  for(const k of['sa','cents','ramp','tablaV','tanV','surV','first','tanS','custom'])$(k).value=S[k];
-  for(const k of['tablaOn','tanOn','surOn'])$(k).checked=S[k];
-  $('centsv').textContent=(S.cents>0?'+':'')+S.cents+' cents';showTempo();loadTaal();mix();
-}
-function drawPresets(){$('presets').replaceChildren(...presets.flatMap((p,i)=>{
-  const a=document.createElement('button'),x=document.createElement('button');a.textContent=p.name;x.textContent='×';x.className='x';x.setAttribute('aria-label','Delete '+p.name);
-  a.onclick=()=>{S={...DEF,...p.S};render();store();if(playing)surStart()};x.onclick=()=>{presets.splice(i,1);drawPresets();store()};return[a,x]}))}
-// ---------- Controls
-for(const n of Object.keys(TAALS))$('taal').add(new Option(`${n}, ${parse(TAALS[n]).beats.length} beats`,n));
-$('taal').add(new Option('Your own theka','Custom'));
-for(let m=45;m<=59;m++)$('sa').add(new Option(NOTES[m%12]+(m/12-1|0)+(m===49?' (common male Sa)':m===57?' (common female Sa)':''),m));
-$('play').onclick=()=>playing?stop():start();
-$('tempo').oninput=e=>setTempo(+e.target.value);
-$('minus').onclick=()=>setTempo(S.bpm-1);$('plus').onclick=()=>setTempo(S.bpm+1);
-$('half').onclick=()=>setTempo(S.bpm/2);$('dbl').onclick=()=>setTempo(S.bpm*2);
-let taps=[];$('tap').onclick=()=>{const n=performance.now();if(n-taps.at(-1)>3200)taps=[];taps.push(n);taps=taps.slice(-6);if(taps.length>1)setTempo(60000*(taps.length-1)/(n-taps[0]))};
-$('taal').onchange=e=>{S.taal=e.target.value;loadTaal();if(S.taal==='Custom')$('editor').hidden=false;store()};
-$('edit').onclick=()=>{$('editor').hidden=!$('editor').hidden};
-$('use').onclick=()=>{const v=$('custom').value;try{const p=parse(v);S.custom=v;S.taal='Custom';loadTaal();$('err').textContent=p.beats.length+' beats loaded';store()}catch(w){$('err').textContent=typeof w==='string'&&w?`"${w}" isn't a bol I know. Try Dha, Dhin, Na, Tin, Tu, Te, Ge, Ke or TiRaKiTa.`:'Write at least one beat.'}};
-for(const k of['sa','cents','first','ramp','tanS','tablaV','tanV','surV'])$(k).addEventListener('input',e=>{S[k]=+e.target.value;if(k==='cents')$('centsv').textContent=(S.cents>0?'+':'')+S.cents+' cents';mix();if(playing&&['sa','cents','first'].includes(k))if(sur&&k==='cents'){const r=saHz();[r,r*1.002,r/2,r*2**(S.first/12)].forEach((f,i)=>sur[i].o.frequency.setTargetAtTime(f,ctx.currentTime,.03))}else surStart();store()});
-for(const k of['tablaOn','tanOn','surOn'])$(k).onchange=e=>{S[k]=e.target.checked;mix();if(playing&&k==='surOn')surStart();store()};
-$('save').onclick=()=>{const name=$('pname').value.trim()||`${S.taal} ${S.bpm}`;presets=presets.filter(p=>p.name!==name);presets.push({name,S:{...S}});$('pname').value='';drawPresets();store()};
-for(const [id,h] of[['dBayan',[,'ge']],['dDayan',['na']]]){const hit=async()=>{if(!ctx)init();ctx.resume();try{await ready()}catch{return}await ctx.resume();strike(h,ctx.currentTime+.005,.9);glow(id)};$(id).addEventListener('click',hit);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){hit()}})}
-addEventListener('keydown',e=>{if(e.code==='Space'&&!/^(BUTTON|TEXTAREA|SELECT|INPUT)$/.test(e.target.tagName)){e.preventDefault();$('play').click()}});
-load().catch(()=>{});
-const boot=d=>{let o=d&&d.S?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('riyaz'))}catch{}
-  if(o){S={...DEF,...o.S};presets=o.presets||[];played=o.played||0}render();drawPresets()};
-// Keep the screen on while playing, and make the app work offline
-let wake;const awake=async()=>{try{if(playing&&!document.hidden)wake=await navigator.wakeLock.request('screen');if(!playing)wake?.release()}catch{}};
-$('play').addEventListener('click',()=>setTimeout(awake,300));document.addEventListener('visibilitychange',awake);
-navigator.serviceWorker?.register('sw.js').catch(()=>{});
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,presets,played}));
-if(hot?.ready)hot.ready(boot);else boot(hot?.data);
-}
-</script>
+<style>
+#bar{position:sticky;bottom:0;background:var(--deep);box-shadow:0 -2px 0 var(--mid);display:flex;gap:8px;align-items:center;padding-block:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#play{background:var(--gold);color:#360820;font-size:20px;font-weight:800;padding:8px 30px;min-height:54px}
+#play:hover{background:#ffc654}#now{flex:1;text-align:right;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#concert{position:fixed;inset:0;background:#120209;z-index:9;display:grid;place-content:center;text-align:center;gap:10px}
+#cbeat{font:800 min(46vw,46vh)/.9 Mukta,sans-serif;color:var(--gold);font-variant-numeric:tabular-nums}#cbol{font:400 min(13vw,64px)/1.1 "Yatra One",serif;min-height:1.1em}
+@media(max-width:600px){#now{display:none}#bar{gap:6px}#bar button{padding-inline:6px;flex:1 1 0}#bar #play{flex-grow:1.5;font-size:18px}}
+</style>
+<div class="band" id="bar"><button id="play">Play</button><button id="fill">Fill</button><button id="tihai">Tihai</button><button id="cm">Concert</button><span id="now"></span></div>
+<div id="concert" hidden><div id="cbeat">1</div><div id="cbol">Dha</div><div id="cinfo" style="color:var(--soft)"></div><div class="row" style="justify-content:center;margin-top:16px"><button id="cprev">Previous</button><button id="cplay">Play</button><button id="cnext">Next</button><button id="cx">Close</button></div></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
 </body></html>

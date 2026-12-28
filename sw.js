@@ -1,13 +1,22 @@
-// Network first, so updates show up straight away; the saved copy is used offline.
-const CACHE = 'riyaz-box-v2';
-const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+// Bump the version whenever a file in sounds/ changes.
+const CACHE = 'riyaz-box-v3';
+const FILES = ['./', 'data.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  'sounds/beep.wav',
   'sounds/gd.wav',
   'sounds/ge.wav',
   'sounds/go.wav',
   'sounds/ka.wav',
   'sounds/ke.wav',
+  'sounds/mc.wav',
+  'sounds/mo.wav',
   'sounds/na.wav',
   'sounds/re.wav',
+  'sounds/s55.mp3',
+  'sounds/s62.mp3',
+  'sounds/s69.mp3',
+  'sounds/s76.mp3',
+  'sounds/s83.mp3',
+  'sounds/s90.mp3',
   'sounds/t34.mp3',
   'sounds/t38.mp3',
   'sounds/t42.mp3',
@@ -15,14 +24,17 @@ const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'sounds/t50.mp3',
   'sounds/t54.mp3',
   'sounds/t58.mp3',
+  'sounds/t62.mp3',
+  'sounds/t66.mp3',
   'sounds/tak.wav',
   'sounds/te.wav',
   'sounds/tin.wav',
   'sounds/tun.wav',
+  'sounds/wood.wav',
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -31,7 +43,14 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(res => {
+  const url = new URL(e.request.url), own = url.origin === location.origin;
+  // Sounds rarely change, so use the saved copy and spare the data
+  if (own && url.pathname.includes('/sounds/')) {
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+    return;
+  }
+  // Everything else: newest version first, saved copy when offline
+  e.respondWith(fetch(e.request, own ? { cache: 'no-cache' } : {}).then(res => {
     if (res.ok || res.type === 'opaque') {
       const copy = res.clone();
       e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));

@@ -1,27 +1,31 @@
 # Riyaz Box
 
-A tabla, tanpura and sur peti player for practice, in the browser. The tabla is real recorded strokes; the tanpura comes from a physical model of a string on a curved bridge.
+A practice accompanist for Indian classical music, in the browser: https://samarthmhetre.github.io/riyaz-box/
 
-- 12 taals, plus your own theka
-- Sa from A2 to B3 with fine tuning, 20 to 400 BPM, tap tempo
-- Presets, saved in your browser
-- Installs on Android and works offline
+- **Tabla:** 45 taals (60 styles), tihai, fills, mukhda ending, automatic variations, or type your own theka
+- **Tanpura:** two, with 4 or 5 strings each and any first string
+- **Also:** sur peti, 20-string swarmandal, manjira, metronome
+- **Raags:** 76, with aaroh, avroh, vadi and samvadi; pakad and the Carnatic name for many of them
+- **Tempo:** 10 to 700 BPM, tap tempo, automatic speed-up
+- **Pitch:** Sa from A2 to E4 with fine tuning, or set it from your voice with the tuner
+- **Tools:** mixer, 7-band equaliser, tuner, recorder, presets and setlist, concert view, practice history
+- Installs on a phone and works offline. Settings and history stay in your own browser
 
-## Publish on GitHub Pages
+## Files
 
-Settings > Pages > Deploy from a branch > `main`, `/ (root)`.
+- `data.js`: taals and raags. Edit this to add or correct one; the notation is explained at the top
+- `app.js`: sound engine and controls
+- `index.html`: page and styles
+- `sw.js`: offline copy. Bump its version when a file in `sounds/` changes
 
-## Install on Android
+Run it locally with `python3 -m http.server 8000`, then open http://localhost:8000
 
-Open the site in Chrome, then menu > Add to Home screen > Install.
+## Keys
 
-## Run locally
+Space plays and stops, up and down change the tempo, F plays a fill, T plays a tihai, Page Up and Page Down step through presets (page-turn pedals send these).
 
-    python3 -m http.server 8000
+## Sound and reference credits
 
-Then open http://localhost:8000
-
-## Sound credits
-
-Tabla strokes: the CC0 (public domain) tabla samples shipped with Sonic Pi, originally by dio_333 on Freesound.
-Tanpura strings: made for this project.
+- Tabla strokes: the CC0 (public domain) tabla samples shipped with Sonic Pi, originally by dio_333 on Freesound
+- Tanpura, swarmandal, manjira and clicks: made for this project. The strings come from a physical model
+- Thekas are traditional. Rarer ones were checked against sursadhak.com, ragajunglism.org and the tabla-js catalogue
