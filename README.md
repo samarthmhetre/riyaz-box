@@ -16,7 +16,7 @@ A practice accompanist for Indian classical music, in the browser: https://samar
 - `data.js`: taals and raags. Edit this to add or correct one; the notation is explained at the top
 - `app.js`: sound engine and controls
 - `index.html`: page and styles
-- `sw.js`: offline copy. Bump its version when a file in `sounds/` changes
+- `sw.js`: offline copy. Bump the version there, in `index.html` and in `app.js` when files change
 
 Run it locally with `python3 -m http.server 8000`, then open http://localhost:8000
 
@@ -26,6 +26,6 @@ Space plays and stops, up and down change the tempo, F plays a fill, T plays a t
 
 ## Sound and reference credits
 
-- Tabla strokes: the CC0 (public domain) tabla samples shipped with Sonic Pi, originally by dio_333 on Freesound
+- Tabla strokes: the CC0 (public domain) tabla samples shipped with Sonic Pi, recorded by Marius Miron (mmiron, listed there as dio_333), Freesound pack 8162. Trimmed, with the attack and treble lifted slightly
 - Tanpura, swarmandal, manjira and clicks: made for this project. The strings come from a physical model
 - Thekas are traditional. Rarer ones were checked against sursadhak.com, ragajunglism.org and the tabla-js catalogue

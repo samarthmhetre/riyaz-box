@@ -45,9 +45,9 @@ const DEF = {
   ramp: 0, rampN: 1, rampMax: 300, first: 7, second: -1, tanS: 50, first2: 11, second2: -1, tan2S: 46,
   tablaOn: true, tanOn: true, tan2On: false, surOn: false, swOn: true, manOn: false, clkOn: true,
   tablaV: 80, tanV: 60, tan2V: 50, surV: 30, swV: 60, manV: 45, clkV: 60, tablaP: 0, tanP: -25, tan2P: 35, surP: 0, swP: 15, manP: 20, clkP: 0,
-  raag: 'Yaman', swNotes: 'S R G M P D N', swEvery: 0, swSpeed: 10, eq: [...EQS.Flat], click: '', boost: false, tone: 30
+  raag: 'Yaman', swNotes: 'S R G M P D N', swEvery: 0, swSpeed: 10, eq: [...EQS.Flat], click: '', boost: false, bright: 60
 };
-const RANGE = { bpm: [10, 700], sa: [45, 64], cents: [-50, 50], tabTo: [-12, 7], vary: [0, 4], ramp: [0, 10], rampN: [1, 8], rampMax: [10, 700], first: [0, 11], second: [-1, 11], tanS: [25, 110], first2: [0, 11], second2: [-1, 11], tan2S: [25, 110], swEvery: [0, 25], swSpeed: [3, 24], tone: [0, 100] };
+const RANGE = { bpm: [10, 700], sa: [45, 64], cents: [-50, 50], tabTo: [-12, 7], vary: [0, 4], ramp: [0, 10], rampN: [1, 8], rampMax: [10, 700], first: [0, 11], second: [-1, 11], tanS: [25, 110], first2: [0, 11], second2: [-1, 11], tan2S: [25, 110], swEvery: [0, 25], swSpeed: [3, 24], bright: [0, 100] };
 function clean(o) { // saved, imported or older settings: unknown keys dropped, numbers kept in range
   const c = { ...DEF, eq: [...DEF.eq] };
   for (const k in DEF) {
@@ -73,11 +73,14 @@ const SWS = { 55: 195.998, 62: 293.669, 69: 439.997, 76: 659.237, 83: 987.697, 9
 const GAIN = { na: .75, tin: .92, tun: .6, te: .65, re: .65, tak: .65, ge: .7, gd: .75, go: .66, ke: .7, ka: .48 };
 const buf = {}; let loading;
 function load() {
-  const dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+  // Browsers change pitch by drawing straight lines between samples, which dulls the attack.
+  // Decoding the drums at 96 kHz gives twice the points, so they stay crisp
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, at = hz => { try { return new OAC(1, 1, hz); } catch { return new OAC(1, 1, 44100); } };
+  const fine = at(96000), norm = at(48000);
   const get = async (k, file) => {
     if (buf[k]) return;
-    const res = await fetch('sounds/' + file); if (!res.ok) throw Error(file);
-    const b = await res.arrayBuffer(); buf[k] = await new Promise((y, n) => dec.decodeAudioData(b, y, n));
+    const res = await fetch('sounds/' + file + '?v=4'); if (!res.ok) throw Error(file);
+    const b = await res.arrayBuffer(); buf[k] = await new Promise((y, n) => (/wav$/.test(file) ? fine : norm).decodeAudioData(b, y, n));
   };
   return loading = Promise.all([
     ...[...Object.keys(GAIN), 'mo', 'mc', 'wood', 'beep'].map(k => get(k, k + '.wav')),
@@ -93,7 +96,7 @@ function init() {
   n.connect(tap); tap.connect(ctx.destination);
   const rev = ctx.createConvolver(), wet = ctx.createGain(), ir = ctx.createBuffer(2, ctx.sampleRate * 1.1 | 0, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < d.length; i++) { y += .35 * (Math.random() * 2 - 1 - y); d[i] = y * Math.exp(-i / ctx.sampleRate / .2); } }
-  rev.buffer = ir; wet.gain.value = .09; rev.connect(wet).connect(out);
+  rev.buffer = ir; wet.gain.value = .07; rev.connect(wet).connect(out);
   for (const [k] of INST) {
     bus[k] = ctx.createGain(); let e = bus[k];
     if (ctx.createStereoPanner) { pan[k] = ctx.createStereoPanner(); e = e.connect(pan[k]); }
@@ -112,7 +115,7 @@ const LEVEL = { tabla: .62, tan: 1.05, tan2: 1.05, sur: .6, sw: .7, man: .75, cl
 function mix() {
   if (!ctx) return; const t = ctx.currentTime;
   for (const [k] of INST) { bus[k].gain.setTargetAtTime(S[k + 'On'] ? (S[k + 'V'] / 100) ** 1.6 * LEVEL[k] : 0, t, .03); pan[k]?.pan.setTargetAtTime(S[k + 'P'] / 100, t, .03); }
-  over.gain.setTargetAtTime(S.boost ? .3 : 0, t, .03); for (const f of tone) f.frequency.setTargetAtTime(700 * 12 ** (S.tone / 100), t, .03);
+  over.gain.setTargetAtTime(S.boost ? .3 : 0, t, .03); for (const f of tone) f.frequency.setTargetAtTime(1200 * 9 ** (S.bright / 100), t, .03);
   eqN.forEach((b, i) => b.gain.setTargetAtTime(S.eq[i], t, .03));
 }
 const hz = (m, c = 0) => 440 * 2 ** ((m - 69 + (S.cents + c) / 100) / 12);
@@ -405,7 +408,7 @@ let lock; async function keepAwake() { try { if (playing && !document.hidden) lo
 function media() { const m = navigator.mediaSession; if (!m) return; try { m.playbackState = playing ? 'playing' : 'paused'; m.metadata = new MediaMetadata({ title: S.taal, artist: 'Riyaz Box' }); m.setActionHandler('play', () => playing || start()); m.setActionHandler('pause', () => playing && halt()); m.setActionHandler('nexttrack', () => usePreset(at + 1)); m.setActionHandler('previoustrack', () => usePreset(at - 1)); } catch {} }
 
 // ---------- Controls
-const NUM = ['sa', 'cents', 'tabTo', 'vary', 'ramp', 'rampN', 'rampMax', 'first', 'second', 'tanS', 'first2', 'second2', 'tan2S', 'swEvery', 'swSpeed', 'tone', ...INST.flatMap(([k]) => [k + 'V', k + 'P'])];
+const NUM = ['sa', 'cents', 'tabTo', 'vary', 'ramp', 'rampN', 'rampMax', 'first', 'second', 'tanS', 'first2', 'second2', 'tan2S', 'swEvery', 'swSpeed', 'bright', ...INST.flatMap(([k]) => [k + 'V', k + 'P'])];
 function render() {
   for (const k of NUM) $(k).value = S[k];
   for (const k of ['ending', 'click', 'custom', 'swNotes']) $(k).value = S[k];
