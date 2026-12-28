@@ -45,9 +45,9 @@ const DEF = {
   ramp: 0, rampN: 1, rampMax: 300, first: 7, second: -1, tanS: 50, first2: 11, second2: -1, tan2S: 46,
   tablaOn: true, tanOn: true, tan2On: false, surOn: false, swOn: true, manOn: false, clkOn: true,
   tablaV: 80, tanV: 60, tan2V: 50, surV: 30, swV: 60, manV: 45, clkV: 60, tablaP: 0, tanP: -25, tan2P: 35, surP: 0, swP: 15, manP: 20, clkP: 0,
-  raag: 'Yaman', swNotes: 'S R G M P D N', swEvery: 0, swSpeed: 10, eq: [...EQS.Flat], click: ''
+  raag: 'Yaman', swNotes: 'S R G M P D N', swEvery: 0, swSpeed: 10, eq: [...EQS.Flat], click: '', boost: false, tone: 30
 };
-const RANGE = { bpm: [10, 700], sa: [45, 64], cents: [-50, 50], tabTo: [-12, 7], vary: [0, 4], ramp: [0, 10], rampN: [1, 8], rampMax: [10, 700], first: [0, 11], second: [-1, 11], tanS: [25, 110], first2: [0, 11], second2: [-1, 11], tan2S: [25, 110], swEvery: [0, 25], swSpeed: [3, 24] };
+const RANGE = { bpm: [10, 700], sa: [45, 64], cents: [-50, 50], tabTo: [-12, 7], vary: [0, 4], ramp: [0, 10], rampN: [1, 8], rampMax: [10, 700], first: [0, 11], second: [-1, 11], tanS: [25, 110], first2: [0, 11], second2: [-1, 11], tan2S: [25, 110], swEvery: [0, 25], swSpeed: [3, 24], tone: [0, 100] };
 function clean(o) { // saved, imported or older settings: unknown keys dropped, numbers kept in range
   const c = { ...DEF, eq: [...DEF.eq] };
   for (const k in DEF) {
@@ -59,6 +59,7 @@ function clean(o) { // saved, imported or older settings: unknown keys dropped, 
   if (!RAAGS.some(r => r.name === c.raag)) c.raag = 'Yaman';
   return c;
 }
+let over, tone = [];
 let S = clean(), presets = [], favs = [], log = {}, goal = 30, at = -1;
 let T, curStyle, playing = false, ctx, out, bus = {}, pan = {}, eqN = [], tap, live = new Set(), ring = {};
 let beat = 0, nextBeat = 0, cycle = 0, plk = [], nextStrum = 0, queue = [], sur = null, wantFill = false, seq = null, last = 0, session = 0, runId = 0;
@@ -69,7 +70,7 @@ const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
 const TAB = 279.3; // the recorded dayan's Sa, in Hz
 const STR = { 34: 58.278, 38: 73.42, 42: 92.512, 46: 116.552, 50: 146.833, 54: 185.003, 58: 233.164, 62: 294.306, 66: 370.646 };
 const SWS = { 55: 195.998, 62: 293.669, 69: 439.997, 76: 659.237, 83: 987.697, 90: 1479.739 };
-const GAIN = { na: .75, tin: .92, tun: .6, te: .88, re: .92, tak: .9, ge: .7, gd: .75, go: .66, ke: .85, ka: .48 }; // evened out by A-weighted loudness
+const GAIN = { na: .75, tin: .92, tun: .6, te: .65, re: .65, tak: .65, ge: .7, gd: .75, go: .66, ke: .7, ka: .48 };
 const buf = {}; let loading;
 function load() {
   const dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
@@ -88,29 +89,30 @@ function init() {
   ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
   out = ctx.createGain(); let n = out;
   eqN = EQF.map((f, i) => { const b = ctx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === 6 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1; n = n.connect(b); return b; });
-  tap = ctx.createDynamicsCompressor(); tap.threshold.value = -3; tap.knee.value = 0; tap.ratio.value = 20; tap.attack.value = .002; tap.release.value = .12;
+  tap = ctx.createDynamicsCompressor(); tap.threshold.value = -1.5; tap.knee.value = 0; tap.ratio.value = 20; tap.attack.value = .002; tap.release.value = .12;
   n.connect(tap); tap.connect(ctx.destination);
   const rev = ctx.createConvolver(), wet = ctx.createGain(), ir = ctx.createBuffer(2, ctx.sampleRate * 1.1 | 0, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < d.length; i++) { y += .35 * (Math.random() * 2 - 1 - y); d[i] = y * Math.exp(-i / ctx.sampleRate / .2); } }
-  rev.buffer = ir; wet.gain.value = .16; rev.connect(wet).connect(out);
+  rev.buffer = ir; wet.gain.value = .09; rev.connect(wet).connect(out);
   for (const [k] of INST) {
     bus[k] = ctx.createGain(); let e = bus[k];
     if (ctx.createStereoPanner) { pan[k] = ctx.createStereoPanner(); e = e.connect(pan[k]); }
+    if (/^tan/.test(k)) for (let i = 0; i < 2; i++) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .6; tone.push(f); e = e.connect(f); }
     e.connect(out); if (k !== 'clk') e.connect(rev);
   }
-  // A phone speaker can't play the bayan's 90 Hz, so add some of its overtones: the ear fills in the bass
+  // The bayan plays clean. "Phone speaker boost" mixes in overtones, since a phone can't play 90 Hz
   const shape = f => { const w = ctx.createWaveShaper(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) c[i] = f(i / 512 - 1); w.curve = c; w.oversample = '2x'; return w; };
-  const pass = (type, f) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; return b; };
-  bus.bayan = ctx.createGain(); const over = ctx.createGain(); over.gain.value = .3;
-  bus.bayan.connect(shape(x => (Math.tanh(1.9 * x + .25) - Math.tanh(.25)) / Math.tanh(1.9))).connect(pass('highpass', 40)).connect(bus.tabla);
+  const pass = (type, f) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = .5; return b; };
+  bus.bayan = ctx.createGain(); over = ctx.createGain(); bus.bayan.connect(bus.tabla);
   bus.bayan.connect(shape(x => Math.tanh(5 * x + .6) - Math.tanh(.6))).connect(pass('highpass', 190)).connect(pass('lowpass', 800)).connect(over).connect(bus.tabla);
   mix();
 }
 async function wake() { if (!ctx) init(); ctx.resume(); await ready(); await ctx.resume(); }
-const LEVEL = { tabla: .62, tan: 1, tan2: 1, sur: .6, sw: .7, man: .75, clk: .7 };
+const LEVEL = { tabla: .62, tan: 1.05, tan2: 1.05, sur: .6, sw: .7, man: .75, clk: .7 };
 function mix() {
   if (!ctx) return; const t = ctx.currentTime;
   for (const [k] of INST) { bus[k].gain.setTargetAtTime(S[k + 'On'] ? (S[k + 'V'] / 100) ** 1.6 * LEVEL[k] : 0, t, .03); pan[k]?.pan.setTargetAtTime(S[k + 'P'] / 100, t, .03); }
+  over.gain.setTargetAtTime(S.boost ? .3 : 0, t, .03); for (const f of tone) f.frequency.setTargetAtTime(700 * 12 ** (S.tone / 100), t, .03);
   eqN.forEach((b, i) => b.gain.setTargetAtTime(S.eq[i], t, .03));
 }
 const hz = (m, c = 0) => 440 * 2 ** ((m - 69 + (S.cents + c) / 100) / 12);
@@ -124,8 +126,8 @@ function strike([d, b], t, v) {
   const hum = () => v * (.92 + Math.random() * .14), off = 1 + (Math.random() - .5) * .004, r = tablaHz() / TAB;
   // A new stroke on the same drum cuts off the old one, as a hand would
   const choke = (k, o, tau) => { const p = ring[k]; if (p && p.t < t) p.g.gain.setTargetAtTime(0, t, tau); ring[k] = o; };
-  if (d) choke('d', fire(buf[d], bus.tabla, t, off * r, hum() * GAIN[d], .15), /te|re|tak/.test(d) ? .008 : .025);
-  if (b) choke('b', fire(buf[b], bus.bayan, t, off * r ** .3, hum() * GAIN[b]), /k/.test(b) ? .01 : .03);
+  if (d) choke('d', fire(buf[d], bus.tabla, t, off * r, hum() * GAIN[d], .15), /te|re|tak/.test(d) ? .015 : .035);
+  if (b) choke('b', fire(buf[b], bus.bayan, t, off * r ** .3, hum() * GAIN[b]), /k/.test(b) ? .025 : .045);
 }
 const near = (set, m) => +Object.keys(set).reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
 // Plays swar `n` (semitones from Sa, may be negative) from the nearest rendered string
@@ -403,12 +405,12 @@ let lock; async function keepAwake() { try { if (playing && !document.hidden) lo
 function media() { const m = navigator.mediaSession; if (!m) return; try { m.playbackState = playing ? 'playing' : 'paused'; m.metadata = new MediaMetadata({ title: S.taal, artist: 'Riyaz Box' }); m.setActionHandler('play', () => playing || start()); m.setActionHandler('pause', () => playing && halt()); m.setActionHandler('nexttrack', () => usePreset(at + 1)); m.setActionHandler('previoustrack', () => usePreset(at - 1)); } catch {} }
 
 // ---------- Controls
-const NUM = ['sa', 'cents', 'tabTo', 'vary', 'ramp', 'rampN', 'rampMax', 'first', 'second', 'tanS', 'first2', 'second2', 'tan2S', 'swEvery', 'swSpeed', ...INST.flatMap(([k]) => [k + 'V', k + 'P'])];
+const NUM = ['sa', 'cents', 'tabTo', 'vary', 'ramp', 'rampN', 'rampMax', 'first', 'second', 'tanS', 'first2', 'second2', 'tan2S', 'swEvery', 'swSpeed', 'tone', ...INST.flatMap(([k]) => [k + 'V', k + 'P'])];
 function render() {
   for (const k of NUM) $(k).value = S[k];
   for (const k of ['ending', 'click', 'custom', 'swNotes']) $(k).value = S[k];
   for (const [k] of INST) $(k + 'On').checked = S[k + 'On'];
-  $('lead').checked = S.lead; EQF.forEach((_, i) => $('eq' + i).value = S.eq[i]);
+  $('lead').checked = S.lead; $('boost').checked = S.boost; EQF.forEach((_, i) => $('eq' + i).value = S.eq[i]);
   $('eqP').value = Object.keys(EQS).find(n => EQS[n].join() === S.eq.join()) || 'Your own';
   showCents(); showTempo(); loadTaal(); mix(); setStrings(); raagMenu(); raagInfo();
 }
@@ -449,7 +451,7 @@ for (const k of NUM) $(k).addEventListener(k === 'rampMax' ? 'change' : 'input',
   if (k === 'swEvery' && ctx) nextStrum = ctx.currentTime + .1;
   mix(); info(); store(); });
 for (const [k] of INST) $(k + 'On').onchange = e => { S[k + 'On'] = e.target.checked; mix(); if (playing && k === 'sur') surStart(); store(); };
-$('lead').onchange = e => { S.lead = e.target.checked; store(); }; $('ending').onchange = e => { S.ending = e.target.value; store(); }; $('click').onchange = e => { S.click = e.target.value; store(); };
+$('boost').onchange = e => { S.boost = e.target.checked; mix(); store(); }; $('lead').onchange = e => { S.lead = e.target.checked; store(); }; $('ending').onchange = e => { S.ending = e.target.value; store(); }; $('click').onchange = e => { S.click = e.target.value; store(); };
 $('rq').oninput = raagMenu; $('raag').onchange = e => setRaag(e.target.value); $('hear').onclick = () => hear(); $('hearp').onclick = () => hear(true); $('hearstop').onclick = hearStop;
 $('swNotes').onchange = e => { try { const n = swarParse(e.target.value); if (n.length) S.swNotes = e.target.value.trim(); } catch {} e.target.value = S.swNotes; setStrings(); store(); };
 for (const [id, up] of [['strum', true], ['strumd', false]]) $(id).onclick = async () => { try { await wake(); } catch { return; } strum(up); };
