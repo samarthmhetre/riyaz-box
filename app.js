@@ -68,7 +68,7 @@ const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
 
 // ---------- Sounds: tabla recordings (CC0); strings, manjira and clicks made for this app. See README
 const TAB = 279.3; // the recorded dayan's Sa, in Hz
-const STR = { 34: 58.278, 38: 73.42, 42: 92.512, 46: 116.552, 50: 146.833, 54: 185.003, 58: 233.164, 62: 294.306, 66: 370.646 };
+const STR = { 34: 58.270, 38: 73.416, 42: 92.499, 46: 116.541, 50: 146.832, 54: 184.997, 58: 233.082, 62: 293.665, 66: 369.994 };
 const SWS = { 55: 195.998, 62: 293.669, 69: 439.997, 76: 659.237, 83: 987.697, 90: 1479.739 };
 const GAIN = { na: .75, tin: .92, tun: .6, te: .65, re: .65, tak: .65, ge: .7, gd: .75, go: .66, ke: .7, ka: .48 };
 const buf = {}; let loading;
@@ -79,12 +79,12 @@ function load() {
   const fine = at(96000), norm = at(48000);
   const get = async (k, file) => {
     if (buf[k]) return;
-    const res = await fetch('sounds/' + file + '?v=4'); if (!res.ok) throw Error(file);
+    const res = await fetch('sounds/' + file + '?v=5'); if (!res.ok) throw Error(file);
     const b = await res.arrayBuffer(); buf[k] = await new Promise((y, n) => (/wav$/.test(file) ? fine : norm).decodeAudioData(b, y, n));
   };
   return loading = Promise.all([
     ...[...Object.keys(GAIN), 'mo', 'mc', 'wood', 'beep'].map(k => get(k, k + '.wav')),
-    ...Object.keys(STR).map(k => get('t' + k, 't' + k + '.mp3')), ...Object.keys(SWS).map(k => get('s' + k, 's' + k + '.mp3'))
+    ...Object.keys(STR).map(k => get('t' + k, 't' + k + '.mp3')), ...Object.keys(STR).filter(k => k >= 42).map(k => get('u' + k, 'u' + k + '.mp3')), ...Object.keys(SWS).map(k => get('s' + k, 's' + k + '.mp3'))
   ]).catch(e => { loading = null; throw e; });
 }
 const ready = () => loading || load();
@@ -136,7 +136,7 @@ const near = (set, m) => +Object.keys(set).reduce((a, b) => Math.abs(b - m) < Ma
 // Plays swar `n` (semitones from Sa, may be negative) from the nearest rendered string
 function pluck(kind, n, t, gain, p = 0, extra = 0) {
   const set = kind === 't' ? STR : SWS, m = S.sa + n, k = near(set, m), pc = (n % 12 + 12) % 12;
-  const o = fire(buf[kind + k], extra.to, t, hz(m, JI[pc] - pc * 100 + (extra.c || 0)) / set[k], gain * (.9 + Math.random() * .14), p); return o;
+  const o = fire((extra.alt && buf['u' + k]) || buf[kind + k], extra.to, t, hz(m, JI[pc] - pc * 100 + (extra.c || 0)) / set[k], gain * (.9 + Math.random() * .14), p); return o;
 }
 function surStart() {
   surStop(); if (!S.surOn || !ctx) return;
@@ -215,7 +215,7 @@ function tick() {
     while (p.next < horizon) {
       const q = p.k === 'tan', first = q ? S.first : S.first2, second = q ? S.second : S.second2;
       const strings = second < 0 ? [first - 12, 0, 0, -12] : [first - 12, second - 12, 0, 0, -12], i = p.i % strings.length, end = i === strings.length - 1, n = strings[i];
-      if (S[p.k + 'On']) pluck('t', n, p.next + Math.random() * .02, end ? .72 : n === 0 ? .55 : .62, (i / (strings.length - 1) - .5) * .5, { to: bus[p.k], c: (q ? 0 : 3) + (n === 0 && i % 2 ? -1 : 1) });
+      if (S[p.k + 'On']) pluck('t', n, p.next + Math.random() * .02, end ? .72 : n === 0 ? .55 : .62, (i / (strings.length - 1) - .5) * .5, { to: bus[p.k], alt: n === 0 && i % 2 === 0, c: (q ? 0 : 3) + (n === 0 && i % 2 ? -1 : 1) });
       p.next += 60 / (q ? S.tanS : S.tan2S) * (end ? 1.35 : 1); p.i++;
     }
   }

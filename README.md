@@ -27,5 +27,6 @@ Space plays and stops, up and down change the tempo, F plays a fill, T plays a t
 ## Sound and reference credits
 
 - Tabla strokes: the CC0 (public domain) tabla samples shipped with Sonic Pi, recorded by Marius Miron (mmiron, listed there as dio_333), Freesound pack 8162. Trimmed, with the attack and treble lifted slightly
-- Tanpura, swarmandal, manjira and clicks: made for this project. The strings come from a physical model
+- Tanpura: rebuilt from three real strings recorded by luckylittleraven (Freesound 416605, 416598, 416606; CC0), with the hiss removed and the ring extended
+- Swarmandal, manjira and clicks: made for this project
 - Thekas are traditional. Rarer ones were checked against sursadhak.com, ragajunglism.org and the tabla-js catalogue
